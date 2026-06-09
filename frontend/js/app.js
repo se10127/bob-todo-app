@@ -442,6 +442,9 @@ function createTodoElement(todo) {
         <div class="todo-meta">
             <span class="todo-date">${formatDate(todo.created_at)}</span>
             <div class="todo-actions">
+                <button class="action-btn btn-edit" onclick="editTodo(${todo.id})">
+                    Edit
+                </button>
                 <button class="action-btn btn-delete" onclick="deleteTodoById(${todo.id})">
                     Delete
                 </button>
@@ -768,6 +771,144 @@ async function deleteTodoById(id) {
         hideLoading();
     }
 }
+/**
+ * EDIT TODO
+ * 
+ * PURPOSE: Enable inline editing of a todo's title and description
+ * 
+ * PARAMETERS:
+ * @param {number} id - The ID of the todo to edit
+ * 
+ * HOW IT WORKS:
+ * 1. Find the todo in our state
+ * 2. Find the todo element in the DOM
+ * 3. Replace the display content with editable inputs
+ * 4. Focus on the title input
+ * 5. Add Save and Cancel buttons
+ * 
+ * WHY INLINE EDITING:
+ * - Better user experience than a separate form
+ * - User can see the context while editing
+ * - Feels more natural and responsive
+ */
+async function editTodo(id) {
+    // Find the todo in our state
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return;
+    
+    // Find the todo element in the DOM
+    const todoElement = document.querySelector(`[data-id="${id}"]`);
+    if (!todoElement) return;
+    
+    // Store original values in case user cancels
+    const originalTitle = todo.title;
+    const originalDescription = todo.description || '';
+    
+    // Replace content with editable inputs
+    const todoContent = todoElement.querySelector('.todo-content');
+    todoContent.innerHTML = `
+        <input type="text" 
+               class="edit-input edit-title" 
+               value="${escapeHtml(originalTitle)}"
+               placeholder="Todo title">
+        <textarea class="edit-input edit-description" 
+                  placeholder="Description (optional)">${escapeHtml(originalDescription)}</textarea>
+        <div class="edit-actions">
+            <button class="action-btn btn-save" onclick="saveTodoEdit(${id})">
+                Save
+            </button>
+            <button class="action-btn btn-cancel" onclick="cancelTodoEdit(${id}, '${escapeHtml(originalTitle).replace(/'/g, "\\'")}', '${escapeHtml(originalDescription).replace(/'/g, "\\'")}')">
+                Cancel
+            </button>
+        </div>
+    `;
+    
+    // Add editing class for styling
+    todoElement.classList.add('editing');
+    
+    // Focus on title input
+    const titleInput = todoContent.querySelector('.edit-title');
+    titleInput.focus();
+    titleInput.select();
+}
+
+/**
+ * SAVE TODO EDIT
+ * 
+ * PURPOSE: Save the edited todo to the server
+ * 
+ * PARAMETERS:
+ * @param {number} id - The ID of the todo being edited
+ * 
+ * HOW IT WORKS:
+ * 1. Get the new values from inputs
+ * 2. Validate the title
+ * 3. Call API to update todo
+ * 4. Update our state
+ * 5. Re-render the UI
+ */
+async function saveTodoEdit(id) {
+    const todoElement = document.querySelector(`[data-id="${id}"]`);
+    if (!todoElement) return;
+    
+    // Get new values from inputs
+    const titleInput = todoElement.querySelector('.edit-title');
+    const descriptionInput = todoElement.querySelector('.edit-description');
+    
+    const newTitle = titleInput.value.trim();
+    const newDescription = descriptionInput.value.trim();
+    
+    // Validate title
+    if (!newTitle) {
+        showToast('Title cannot be empty', 'error');
+        titleInput.focus();
+        return;
+    }
+    
+    try {
+        showLoading();
+        
+        // Update on server
+        const updatedTodo = await api.updateTodo(id, {
+            title: newTitle,
+            description: newDescription
+        });
+        
+        // Update our state
+        const index = todos.findIndex(t => t.id === id);
+        todos[index] = updatedTodo;
+        
+        // Re-render UI
+        renderTodos();
+        
+        showToast('Todo updated successfully!', 'success');
+    } catch (error) {
+        console.error('Error updating todo:', error);
+        showToast('Failed to update todo', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+/**
+ * CANCEL TODO EDIT
+ * 
+ * PURPOSE: Cancel editing and restore original content
+ * 
+ * PARAMETERS:
+ * @param {number} id - The ID of the todo being edited
+ * @param {string} originalTitle - The original title to restore
+ * @param {string} originalDescription - The original description to restore
+ * 
+ * HOW IT WORKS:
+ * 1. Simply re-render the todos
+ * 2. This restores the original display
+ */
+function cancelTodoEdit(id, originalTitle, originalDescription) {
+    // Just re-render to restore original state
+    renderTodos();
+}
+
 
 /**
  * HANDLE FILTER CHANGE
