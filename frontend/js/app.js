@@ -250,45 +250,59 @@ const api = {
  * HOW: Add the 'show' CSS class, which changes display from none to flex
  */
 function showLoading() {
-    loadingSpinner.classList.add('show');
+    loadingSpinner.classList.add('active');
 }
 
 /**
  * HIDE LOADING SPINNER
- * 
+ *
  * PURPOSE: Remove the loading spinner when operation is complete
- * 
- * HOW: Remove the 'show' CSS class, hiding the spinner
+ *
+ * HOW: Remove the 'active' CSS class, hiding the spinner
  */
 function hideLoading() {
-    loadingSpinner.classList.remove('show');
+    loadingSpinner.classList.remove('active');
 }
 
 /**
- * SHOW TOAST NOTIFICATION
- * 
- * PURPOSE: Display a temporary message to the user
- * 
+ * SHOW TOAST NOTIFICATION (Carbon Design System)
+ *
+ * PURPOSE: Display a temporary message to the user using Carbon styling
+ *
  * PARAMETERS:
  * @param {string} message - The message to display
  * @param {string} type - The type of message ('success' or 'error')
- * 
+ *
  * HOW IT WORKS:
- * 1. Set the toast text content
- * 2. Add CSS classes for styling (toast, type, show)
- * 3. After 3 seconds, remove the 'show' class to hide it
- * 
+ * 1. Create a toast notification element with Carbon classes
+ * 2. Add appropriate icon based on type
+ * 3. Append to toast container
+ * 4. After 3 seconds, remove the toast with animation
+ *
  * WHY: Toast notifications provide non-intrusive feedback without
  * blocking the user interface (unlike alert())
  */
 function showToast(message, type = 'success') {
-    toast.textContent = message;
-    toast.className = `toast ${type} show`;  // Set multiple classes at once
+    const toastEl = document.createElement('div');
+    toastEl.className = `toast ${type}`;
     
-    // setTimeout runs a function after a delay (in milliseconds)
-    // 3000ms = 3 seconds
+    const icon = type === 'success' ? '✓' : '✕';
+    toastEl.innerHTML = `
+        <span style="font-weight: bold; margin-right: 0.5rem;">${icon}</span>
+        <span>${message}</span>
+    `;
+    
+    toast.appendChild(toastEl);
+    
+    // Remove toast after 3 seconds
     setTimeout(() => {
-        toast.classList.remove('show');  // Hide toast after 3 seconds
+        toastEl.style.opacity = '0';
+        toastEl.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+            if (toastEl.parentNode) {
+                toastEl.parentNode.removeChild(toastEl);
+            }
+        }, 300);
     }, 3000);
 }
 
@@ -427,11 +441,10 @@ function createTodoElement(todo) {
     // Store todo ID in data attribute for easy access later
     todoItem.dataset.id = todo.id;
 
-    // Generate HTML using template literal
-    // ${} inserts JavaScript expressions into the string
+    // Generate HTML using template literal with Carbon Design classes
     todoItem.innerHTML = `
-        <div class="todo-header">
-            <div class="todo-checkbox ${todo.completed ? 'checked' : ''}" 
+        <div class="todo-header-row">
+            <div class="todo-checkbox ${todo.completed ? 'checked' : ''}"
                  onclick="toggleTodo(${todo.id})">
             </div>
             <div class="todo-content">
